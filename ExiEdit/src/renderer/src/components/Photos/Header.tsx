@@ -1,13 +1,22 @@
 import { Slider, Text, Box, Container, Button, Group, Paper, Code } from '@mantine/core'
+import { useHotkeys } from '@mantine/hooks'
+
+const MIN_COLS = 1
+const MAX_COLS = 10
 
 interface IProps {
   dir: string
   columns: number
-  setColumns: (value: number) => void
+  setColumns: React.Dispatch<React.SetStateAction<number>>
   onBack: () => void
 }
 
 const Header = ({ dir, columns, setColumns, onBack }: IProps) => {
+  useHotkeys([
+    ['mod+ArrowUp', () => setColumns((prev) => Math.min(MAX_COLS, prev + 1))],
+    ['mod+ArrowDown', () => setColumns((prev) => Math.max(MIN_COLS, prev - 1))]
+  ])
+
   return (
     <Paper
       shadow="xs"
@@ -21,7 +30,6 @@ const Header = ({ dir, columns, setColumns, onBack }: IProps) => {
         backgroundColor: 'var(--mantine-color-body)'
       }}
     >
-      {/* Thinking about moving header into seperate component */}
       <Container size="xl">
         <Group justify="space-between" align="center">
           <Group>
@@ -39,12 +47,17 @@ const Header = ({ dir, columns, setColumns, onBack }: IProps) => {
           </Group>
 
           <Box w={250}>
-            <Text size="xs" mb={5} fw={500}>
-              Grid Columns: {columns}
-            </Text>
+            <Group gap={6} align="baseline" mb={5}>
+              <Text size="xs" fw={500}>
+                Grid Columns: {columns}
+              </Text>
+              <Text size="xs" c="dimmed">
+                (⌘↑ / ⌘↓)
+              </Text>
+            </Group>
             <Slider
-              min={1}
-              max={10}
+              min={MIN_COLS}
+              max={MAX_COLS}
               step={1}
               value={columns}
               onChange={setColumns}
