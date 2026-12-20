@@ -35,7 +35,7 @@ const Photos = () => {
   }
 
   return (
-    <Box>
+    <Box h="100vh" style={{ display: 'flex', flexDirection: 'column' }}>
       <Header
         dir={dir}
         columns={columns}
@@ -43,24 +43,26 @@ const Photos = () => {
         onBack={() => setPage(Page.DirPicker)}
       />
 
-      <Container size="xl" py="md">
-        <SimpleGrid cols={columns} spacing="md">
-          {photos.map((photo) => (
-            <Image
-              key={photo}
-              photo={photo}
-              onClick={() => setSelectedPhoto(photo)}
-              isSelected={selectedPhoto === photo}
-            />
-          ))}
-        </SimpleGrid>
+      <Box style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+        <Container size="xl" py="md">
+          <SimpleGrid cols={columns} spacing="md">
+            {photos.map((photo) => (
+              <Image
+                key={photo}
+                photo={photo}
+                onClick={() => setSelectedPhoto(photo)}
+                isSelected={selectedPhoto === photo}
+              />
+            ))}
+          </SimpleGrid>
 
-        {photos.length === 0 && (
-          <Text c="dimmed" ta="center" py="xl">
-            No photos found in this directory.
-          </Text>
-        )}
-      </Container>
+          {photos.length === 0 && (
+            <Text c="dimmed" ta="center" py="xl">
+              No photos found in this directory.
+            </Text>
+          )}
+        </Container>
+      </Box>
     </Box>
   )
 }
