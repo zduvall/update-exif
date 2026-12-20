@@ -26,7 +26,7 @@ const Photos = () => {
     if (!selectedPhoto) return
 
     photoRefs.current.get(selectedPhoto)?.scrollIntoView({
-      behavior: 'smooth',
+      behavior: 'instant',
       block: 'nearest',
       inline: 'nearest'
     })
