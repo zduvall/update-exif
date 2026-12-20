@@ -3,7 +3,66 @@ import { join } from 'path'
 import { pathToFileURL } from 'node:url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { exiftool } from 'exiftool-vendored'
+import { exiftool, WriteTags } from 'exiftool-vendored'
+
+interface WriteExifPayload {
+  dateTime: string
+  timezone?: string | null
+}
+
+const EXIF_DATETIME_RE = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/
+const OFFSET_RE = /^[+-]\d{2}:\d{2}$/
+
+/**
+ * Computes an EXIF-formatted UTC offset string (e.g. '-04:00', '+05:30')
+ * for a naive 'YYYY:MM:DD HH:MM:SS' timestamp in the given IANA timezone.
+ */
+function computeTimezoneOffset(dateTime: string, timezone: string): string {
+  if (OFFSET_RE.test(timezone)) return timezone
+
+  const match = EXIF_DATETIME_RE.exec(dateTime)
+  if (!match) {
+    throw new Error(`Invalid EXIF date/time format: "${dateTime}"`)
+  }
+
+  const [, year, month, day, hour, minute, second] = match.map(Number)
+  const utcGuess = Date.UTC(year, month - 1, day, hour, minute, second)
+
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+  })
+
+  const wallMillis = (instantMs: number): number => {
+    const parts = formatter.formatToParts(new Date(instantMs))
+    const get = (type: Intl.DateTimeFormatPartTypes) =>
+      Number(parts.find((p) => p.type === type)?.value)
+    return Date.UTC(
+      get('year'),
+      get('month') - 1,
+      get('day'),
+      get('hour'),
+      get('minute'),
+      get('second')
+    )
+  }
+
+  const firstOffsetMs = wallMillis(utcGuess) - utcGuess
+  const targetInstant = utcGuess - firstOffsetMs
+  const actualOffsetMinutes = Math.round((wallMillis(targetInstant) - targetInstant) / 60000)
+
+  const sign = actualOffsetMinutes >= 0 ? '+' : '-'
+  const absMinutes = Math.abs(actualOffsetMinutes)
+  const hours = String(Math.floor(absMinutes / 60)).padStart(2, '0')
+  const minutes = String(absMinutes % 60).padStart(2, '0')
+  return `${sign}${hours}:${minutes}`
+}
 
 function createWindow(): void {
   // Create the browser window.
@@ -93,6 +152,53 @@ app.whenReady().then(() => {
       return await exiftool.read(filePath)
     } catch (err) {
       console.error(`Failed to read EXIF for ${filePath}:`, err)
+      throw err
+    }
+  })
+
+  // Write exif date/time data handler (mirrors CLI's DateTime, DateTimeOriginal,
+  // DateTimeDigitized, and optional OffsetTime* tags)
+  ipcMain.handle('write-exif', async (_, filePath: string, payload: WriteExifPayload) => {
+    if (!EXIF_DATETIME_RE.test(payload.dateTime)) {
+      throw new Error(`Invalid EXIF date/time format: "${payload.dateTime}"`)
+    }
+
+    const tags: WriteTags = {
+      DateTimeOriginal: payload.dateTime,
+      CreateDate: payload.dateTime,
+      ModifyDate: payload.dateTime
+    }
+
+    if (payload.timezone) {
+      const offsetStr = computeTimezoneOffset(payload.dateTime, payload.timezone)
+      tags.OffsetTime = offsetStr
+      tags.OffsetTimeOriginal = offsetStr
+      tags.OffsetTimeDigitized = offsetStr
+    }
+
+    try {
+      const result = await exiftool.write(filePath, tags, { writeArgs: ['-overwrite_original'] })
+      if (result.warnings?.length) {
+        console.warn(`ExifTool warnings for ${filePath}:`, result.warnings)
+      }
+      return { updated: result.updated, warnings: result.warnings }
+    } catch (err) {
+      console.error(`Failed to write EXIF for ${filePath}:`, err)
+      throw err
+    }
+  })
+
+  // Delete photo file handler
+  ipcMain.handle('delete-file', async (_, filePath: string) => {
+    const fs = await import('fs')
+    try {
+      if (!fs.existsSync(filePath)) {
+        throw new Error(`File "${filePath}" does not exist`)
+      }
+      await fs.promises.unlink(filePath)
+      return true
+    } catch (err) {
+      console.error(`Failed to delete file ${filePath}:`, err)
       throw err
     }
   })

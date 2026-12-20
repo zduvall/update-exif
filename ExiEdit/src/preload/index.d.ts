@@ -1,6 +1,16 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
 import { Tags } from 'exiftool-vendored'
 
+export interface WriteExifPayload {
+  dateTime: string
+  timezone?: string | null
+}
+
+export interface WriteExifResult {
+  updated: number
+  warnings?: string[]
+}
+
 declare global {
   interface Window {
     electron: ElectronAPI
@@ -11,6 +21,10 @@ declare global {
       scanPhotos: (dirPath: string) => Promise<string[]>
       /** Read EXIF tags from a photo file */
       readExif: (filePath: string) => Promise<Tags>
+      /** Write EXIF date/time (and optional timezone offset) tags to a photo file */
+      writeExif: (filePath: string, payload: WriteExifPayload) => Promise<WriteExifResult>
+      /** Permanently delete a photo file from disk */
+      deleteFile: (filePath: string) => Promise<boolean>
     }
   }
 }

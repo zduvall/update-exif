@@ -1,18 +1,23 @@
-import { Image as MantineImage, Card, Text } from '@mantine/core'
+import { Image as MantineImage, Card, Text, UnstyledButton } from '@mantine/core'
 import { useState, useEffect } from 'react'
+import { extractExifDateInfo, getFileName } from '@renderer/exifUtils'
 
 interface IProps {
   /** The local file path of the photo to display */
   photo: string
   /** Callback function to handle click events on the image */
   onClick: () => void
+  /** Callback function to open the EXIF date/time editor for this photo */
+  onEditDate: () => void
   /** Indicates whether the image is currently selected */
   isSelected: boolean
+  /** Incremented after saving EXIF changes so the card reloads its date metadata */
+  exifVersion: number
   /** Ref callback for the card element */
   cardRef: (node: HTMLDivElement | null) => void
 }
 
-const Image = ({ photo, onClick, isSelected, cardRef }: IProps) => {
+const Image = ({ photo, onClick, onEditDate, isSelected, exifVersion, cardRef }: IProps) => {
   // State for the photo's date metadata:
   // - undefined = loading
   // - null = loaded with no date
@@ -26,13 +31,11 @@ const Image = ({ photo, onClick, isSelected, cardRef }: IProps) => {
       let result: string | null = null
       try {
         const tags = await window.api.readExif(photo)
-        const date = tags?.DateTimeOriginal
-        result = typeof date === 'string' ? date : (date?.rawValue ?? null)
+        result = extractExifDateInfo(tags).rawDateTime
       } catch (err) {
         console.error('Failed to load EXIF for', photo, err)
       } finally {
         if (active) {
-          console.log('Setting dateTime for', photo, 'to', result)
           setDateTime(result)
         }
       }
@@ -42,9 +45,9 @@ const Image = ({ photo, onClick, isSelected, cardRef }: IProps) => {
     return () => {
       active = false
     }
-  }, [photo])
+  }, [photo, exifVersion])
 
-  const fileName = photo.split(/[/\\]/).pop() || photo
+  const fileName = getFileName(photo)
   const transitionTime = isSelected ? '0.4s' : '0.1s'
 
   return (
@@ -83,18 +86,27 @@ const Image = ({ photo, onClick, isSelected, cardRef }: IProps) => {
           {fileName}
         </Text>
 
-        <Text
-          size="xs"
-          c={dateTime ? 'blue.6' : 'dimmed'}
+        {/* Intentionally bubbles up to Card's onClick so clicking the date also selects the photo */}
+        <UnstyledButton
+          type="button"
+          className="exif-date-btn"
+          w="100%"
           mt={2}
-          truncate="end"
-          title={dateTime || undefined}
-          style={{
-            fontStyle: dateTime ? 'normal' : 'italic'
-          }}
+          onClick={onEditDate}
+          title={dateTime ? `${dateTime} (click to edit)` : 'Click to set EXIF date/time'}
+          style={{ display: 'block', textAlign: 'left', cursor: 'pointer' }}
         >
-          {dateTime === undefined ? 'Loading date...' : dateTime || 'No date metadata'}
-        </Text>
+          <Text
+            size="xs"
+            c={dateTime ? 'blue.6' : 'dimmed'}
+            truncate="end"
+            style={{
+              fontStyle: dateTime ? 'normal' : 'italic'
+            }}
+          >
+            {dateTime === undefined ? 'Loading date...' : dateTime || 'No date metadata'}
+          </Text>
+        </UnstyledButton>
       </div>
     </Card>
   )

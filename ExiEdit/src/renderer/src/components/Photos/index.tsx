@@ -1,11 +1,15 @@
 import { useMemo, useEffect, useState, useRef } from 'react'
 import useSelectedDirectory from '@renderer/hooks/useSelectedDirectory'
-import usePhotoNavigation from '@renderer/hooks/usePhotoNavigation'
+import usePhotoHotkeys from '@renderer/hooks/usePhotoHotkeys'
 import { Text, Box, Container, Button, Group, Stack } from '@mantine/core'
 import { useStore } from '../../store'
 import { Page } from '../../constants'
 import Header from './Header'
 import Image from './Image'
+import DeletePhotoModal from './DeletePhotoModal'
+import EditDateModal from './EditDateModal'
+
+type ActiveModal = 'edit' | 'delete' | null
 
 /**
  * This component displays the photos in the selected directory `dir`.
@@ -16,11 +20,21 @@ const Photos = () => {
   const [photos, setPhotos] = useState<string[]>([])
   const [columns, setColumns] = useState<number>(4)
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null)
+  const [activeModal, setActiveModal] = useState<ActiveModal>(null)
+  const [exifVersions, setExifVersions] = useState<Record<string, number>>({})
   const setPage = useStore((state) => state.setPage)
 
   const photoRefs = useRef(new Map<string, HTMLDivElement>())
 
-  usePhotoNavigation({ photos, selectedPhoto, setSelectedPhoto, columns })
+  usePhotoHotkeys({
+    photos,
+    selectedPhoto,
+    setSelectedPhoto,
+    columns,
+    onEditPhoto: () => setActiveModal('edit'),
+    onDeletePhoto: () => setActiveModal('delete'),
+    disabled: activeModal !== null
+  })
 
   useEffect(() => {
     if (!selectedPhoto) return
@@ -37,6 +51,28 @@ const Photos = () => {
       window.api.scanPhotos(dir).then(setPhotos)
     }
   }, [dir])
+
+  const handlePhotoDeleted = (deletedPhoto: string) => {
+    const deletedIdx = photos.indexOf(deletedPhoto)
+    const nextPhotos = photos.filter((p) => p !== deletedPhoto)
+    setPhotos(nextPhotos)
+
+    if (selectedPhoto === deletedPhoto) {
+      if (nextPhotos.length === 0) {
+        setSelectedPhoto(null)
+      } else {
+        const nextIdx = Math.min(Math.max(deletedIdx, 0), nextPhotos.length - 1)
+        setSelectedPhoto(nextPhotos[nextIdx])
+      }
+    }
+  }
+
+  const handleExifSaved = (savedPhoto: string) => {
+    setExifVersions((prev) => ({
+      ...prev,
+      [savedPhoto]: (prev[savedPhoto] ?? 0) + 1
+    }))
+  }
 
   // Distribute photos into `columns` vertical stacks so each keeps its natural height
   const columnBuckets = useMemo(() => {
@@ -86,7 +122,9 @@ const Photos = () => {
                       key={photo}
                       photo={photo}
                       onClick={() => setSelectedPhoto(photo)}
+                      onEditDate={() => setActiveModal('edit')}
                       isSelected={selectedPhoto === photo}
+                      exifVersion={exifVersions[photo] ?? 0}
                     />
                   ))}
                 </Stack>
@@ -99,6 +137,20 @@ const Photos = () => {
           )}
         </Container>
       </Box>
+
+      <EditDateModal
+        photo={selectedPhoto}
+        opened={activeModal === 'edit' && selectedPhoto !== null}
+        onClose={() => setActiveModal(null)}
+        onSaved={handleExifSaved}
+      />
+
+      <DeletePhotoModal
+        photo={selectedPhoto}
+        opened={activeModal === 'delete' && selectedPhoto !== null}
+        onClose={() => setActiveModal(null)}
+        onDeleted={handlePhotoDeleted}
+      />
     </Box>
   )
 }

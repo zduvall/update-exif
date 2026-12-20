@@ -9,7 +9,10 @@ import { electronAPI } from '@electron-toolkit/preload'
 const api = {
   selectFolder: () => ipcRenderer.invoke('dialog:openDirectory'),
   scanPhotos: (dirPath: string) => ipcRenderer.invoke('scan-photos', dirPath),
-  readExif: (filePath: string) => ipcRenderer.invoke('read-exif', filePath)
+  readExif: (filePath: string) => ipcRenderer.invoke('read-exif', filePath),
+  writeExif: (filePath: string, payload: { dateTime: string; timezone?: string | null }) =>
+    ipcRenderer.invoke('write-exif', filePath, payload),
+  deleteFile: (filePath: string) => ipcRenderer.invoke('delete-file', filePath)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

@@ -1,16 +1,31 @@
 import { useCallback } from 'react'
-import { useHotkeys } from '@mantine/hooks'
+import { HotkeyItem, useHotkeys } from '@mantine/hooks'
 
 interface IProps {
   photos: string[]
   selectedPhoto: string | null
   setSelectedPhoto: (photo: string | null) => void
   columns: number
+  onEditPhoto: () => void
+  onDeletePhoto: () => void
+  disabled?: boolean
 }
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
-const usePhotoNavigation = ({ photos, selectedPhoto, setSelectedPhoto, columns }: IProps) => {
+/**
+ * Registers keyboard shortcuts for navigating the photo grid and triggering
+ * edit ('e') and delete ('Delete' / 'Backspace') actions on the selected photo.
+ */
+const usePhotoHotkeys = ({
+  photos,
+  selectedPhoto,
+  setSelectedPhoto,
+  columns,
+  onEditPhoto,
+  onDeletePhoto,
+  disabled = false
+}: IProps) => {
   const navigate = useCallback(
     (direction: Direction) => {
       if (!selectedPhoto) return
@@ -60,12 +75,19 @@ const usePhotoNavigation = ({ photos, selectedPhoto, setSelectedPhoto, columns }
     [photos, selectedPhoto, columns, setSelectedPhoto]
   )
 
-  useHotkeys([
-    ['ArrowUp', () => navigate('up'), { preventDefault: true }],
-    ['ArrowDown', () => navigate('down'), { preventDefault: true }],
-    ['ArrowLeft', () => navigate('left'), { preventDefault: true }],
-    ['ArrowRight', () => navigate('right'), { preventDefault: true }]
-  ])
+  const hotkeys: HotkeyItem[] = disabled
+    ? []
+    : [
+        ['ArrowUp', () => navigate('up'), { preventDefault: true }],
+        ['ArrowDown', () => navigate('down'), { preventDefault: true }],
+        ['ArrowLeft', () => navigate('left'), { preventDefault: true }],
+        ['ArrowRight', () => navigate('right'), { preventDefault: true }],
+        ['e', () => selectedPhoto && onEditPhoto(), { preventDefault: true }],
+        ['Delete', () => selectedPhoto && onDeletePhoto(), { preventDefault: true }],
+        ['Backspace', () => selectedPhoto && onDeletePhoto(), { preventDefault: true }]
+      ]
+
+  useHotkeys(hotkeys)
 }
 
-export default usePhotoNavigation
+export default usePhotoHotkeys
