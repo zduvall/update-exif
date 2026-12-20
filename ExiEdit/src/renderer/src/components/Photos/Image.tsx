@@ -58,21 +58,19 @@ const Image = ({ photo, onClick, isSelected }: IProps) => {
         backgroundColor: 'var(--mantine-color-body)',
         transition: 'all 0.15s ease',
         display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        justifyContent: 'space-between'
+        flexDirection: 'column'
       }}
     >
       <Card.Section>
         <MantineImage
           key={photo}
           src={`media://${photo}`}
-          alt={photo}
+          alt={fileName}
           fallbackSrc="https://placehold.co/600x400?text=Error"
-          style={{
-            height: '150px',
-            objectFit: 'cover'
-          }}
+          w="100%"
+          h="auto"
+          fit="contain"
+          style={{ display: 'block' }}
         />
       </Card.Section>
 

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useEffect, useState } from 'react'
 import useSelectedDirectory from '@renderer/hooks/useSelectedDirectory'
-import { SimpleGrid, Text, Box, Container, Button, Group } from '@mantine/core'
+import { Text, Box, Container, Button, Group, Stack } from '@mantine/core'
 import { useStore } from '../../store'
 import { Page } from '../../constants'
 import Header from './Header'
@@ -22,6 +22,16 @@ const Photos = () => {
       window.api.scanPhotos(dir).then(setPhotos)
     }
   }, [dir])
+
+  // Distribute photos into `columns` vertical stacks so each keeps its natural height
+  const columnBuckets = useMemo(() => {
+    const safeCols = Math.max(1, columns)
+    const buckets: string[][] = Array.from({ length: safeCols }, () => [])
+    photos.forEach((photo, idx) => {
+      buckets[idx % safeCols].push(photo)
+    })
+    return buckets
+  }, [photos, columns])
 
   if (!dir) {
     return (
@@ -45,18 +55,22 @@ const Photos = () => {
 
       <Box style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         <Container size="xl" py="md">
-          <SimpleGrid cols={columns} spacing="md">
-            {photos.map((photo) => (
-              <Image
-                key={photo}
-                photo={photo}
-                onClick={() => setSelectedPhoto(photo)}
-                isSelected={selectedPhoto === photo}
-              />
-            ))}
-          </SimpleGrid>
-
-          {photos.length === 0 && (
+          {photos.length > 0 ? (
+            <Group align="flex-start" gap="md" wrap="nowrap">
+              {columnBuckets.map((bucket, colIdx) => (
+                <Stack key={colIdx} gap="md" style={{ flex: 1, minWidth: 0 }}>
+                  {bucket.map((photo) => (
+                    <Image
+                      key={photo}
+                      photo={photo}
+                      onClick={() => setSelectedPhoto(photo)}
+                      isSelected={selectedPhoto === photo}
+                    />
+                  ))}
+                </Stack>
+              ))}
+            </Group>
+          ) : (
             <Text c="dimmed" ta="center" py="xl">
               No photos found in this directory.
             </Text>
