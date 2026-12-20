@@ -1,4 +1,5 @@
-import { Image as MantineImage, Container } from '@mantine/core'
+import { Image as MantineImage, Card, Text } from '@mantine/core'
+import { useState, useEffect } from 'react'
 
 interface IProps {
   /** The local file path of the photo to display */
@@ -10,23 +11,91 @@ interface IProps {
 }
 
 const Image = ({ photo, onClick, isSelected }: IProps) => {
+  // State for the photo's date metadata:
+  // - undefined = loading
+  // - null = loaded with no date
+  // - string = loaded date
+  const [dateTime, setDateTime] = useState<string | null | undefined>(undefined)
+
+  useEffect(() => {
+    let active = true
+
+    const loadExif = async () => {
+      let result: string | null = null
+      try {
+        const tags = await window.api.readExif(photo)
+        const date = tags?.DateTimeOriginal
+        result = typeof date === 'string' ? date : (date?.rawValue ?? null)
+      } catch (err) {
+        console.error('Failed to load EXIF for', photo, err)
+      } finally {
+        if (active) {
+          console.log('Setting dateTime for', photo, 'to', result)
+          setDateTime(result)
+        }
+      }
+    }
+
+    loadExif()
+    return () => {
+      active = false
+    }
+  }, [photo])
+
+  const fileName = photo.split(/[/\\]/).pop() || photo
+
   return (
-    <Container>
-      <MantineImage
-        key={photo}
-        src={`media://${photo}`}
-        alt={photo}
-        radius="md"
-        fallbackSrc="https://placehold.co/600x400?text=Error"
-        onClick={onClick}
-        style={style(isSelected)}
-      />
-    </Container>
+    <Card
+      shadow="xs"
+      padding="xs"
+      radius="md"
+      withBorder
+      onClick={onClick}
+      style={{
+        cursor: 'pointer',
+        borderColor: isSelected ? 'var(--mantine-color-blue-6)' : undefined,
+        borderWidth: isSelected ? '2px' : '1px',
+        backgroundColor: 'var(--mantine-color-body)',
+        transition: 'all 0.15s ease',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        justifyContent: 'space-between'
+      }}
+    >
+      <Card.Section>
+        <MantineImage
+          key={photo}
+          src={`media://${photo}`}
+          alt={photo}
+          fallbackSrc="https://placehold.co/600x400?text=Error"
+          style={{
+            height: '150px',
+            objectFit: 'cover'
+          }}
+        />
+      </Card.Section>
+
+      <div style={{ marginTop: '8px' }}>
+        <Text size="xs" fw={500} truncate="end" title={fileName}>
+          {fileName}
+        </Text>
+
+        <Text
+          size="xs"
+          c={dateTime ? 'blue.6' : 'dimmed'}
+          mt={2}
+          truncate="end"
+          title={dateTime || undefined}
+          style={{
+            fontStyle: dateTime ? 'normal' : 'italic'
+          }}
+        >
+          {dateTime === undefined ? 'Loading date...' : dateTime || 'No date metadata'}
+        </Text>
+      </div>
+    </Card>
   )
 }
 
 export default Image
-
-const style = (isSelected: boolean) => ({
-  border: isSelected ? '2px solid var(--mantine-color-blue-6)' : '2px solid transparent'
-})
