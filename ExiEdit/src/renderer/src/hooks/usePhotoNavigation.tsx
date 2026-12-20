@@ -51,7 +51,9 @@ const usePhotoNavigation = ({ photos, selectedPhoto, setSelectedPhoto, columns }
           break
       }
 
-      if (nextIndex < 0 || nextIndex >= photos.length) return
+      // Wrap around at the outer edges
+      if (nextIndex < 0) nextIndex = photos.length - 1
+      else if (nextIndex >= photos.length) nextIndex = 0
 
       setSelectedPhoto(photos[nextIndex])
     },
