@@ -43,6 +43,7 @@ const Image = ({ photo, onClick, isSelected }: IProps) => {
   }, [photo])
 
   const fileName = photo.split(/[/\\]/).pop() || photo
+  const transitionTime = isSelected ? '0.4s' : '0.1s'
 
   return (
     <Card
@@ -53,10 +54,10 @@ const Image = ({ photo, onClick, isSelected }: IProps) => {
       onClick={onClick}
       style={{
         cursor: 'pointer',
-        borderColor: isSelected ? 'var(--mantine-color-blue-6)' : undefined,
-        borderWidth: isSelected ? '2px' : '1px',
+        borderColor: isSelected ? 'var(--mantine-color-blue-6)' : 'transparent',
+        borderWidth: '2px',
         backgroundColor: 'var(--mantine-color-body)',
-        transition: 'all 0.15s ease',
+        transition: `background-color ${transitionTime} ease, border-color ${transitionTime} ease`,
         display: 'flex',
         flexDirection: 'column'
       }}
