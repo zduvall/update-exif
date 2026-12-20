@@ -11,6 +11,10 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+  # `exiftool-vendored` (package.json) spawns external binaries that can't run
+  # from inside an ASAR archive, so these must be unpacked.
+  - '**/node_modules/exiftool-vendored.pl/**' # Perl binary for macOS/Linux
+  - '**/node_modules/exiftool-vendored.exe/**' # Executable for Windows
 win:
   executableName: exiedit
 nsis:
