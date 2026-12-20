@@ -13,9 +13,11 @@ interface IProps {
 
 const Header = ({ dir, columns, setColumns, onBack }: IProps) => {
   useHotkeys([
-    ['mod+ArrowUp', () => setColumns((prev) => Math.min(MAX_COLS, prev + 1))],
-    ['mod+ArrowDown', () => setColumns((prev) => Math.max(MIN_COLS, prev - 1))]
+    ['mod+ArrowRight', () => setColumns((prev) => Math.min(MAX_COLS, prev + 1))],
+    ['mod+ArrowLeft', () => setColumns((prev) => Math.max(MIN_COLS, prev - 1))]
   ])
+
+  const modKey = window.electron.process.platform === 'darwin' ? '⌘' : 'Ctrl'
 
   return (
     <Paper
@@ -52,7 +54,7 @@ const Header = ({ dir, columns, setColumns, onBack }: IProps) => {
                 Grid Columns: {columns}
               </Text>
               <Text size="xs" c="dimmed">
-                (⌘↑ / ⌘↓)
+                ({modKey} + →/←)
               </Text>
             </Group>
             <Slider
