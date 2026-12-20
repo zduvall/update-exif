@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useState } from 'react'
+import { useMemo, useEffect, useState, useRef } from 'react'
 import useSelectedDirectory from '@renderer/hooks/useSelectedDirectory'
 import usePhotoNavigation from '@renderer/hooks/usePhotoNavigation'
 import { Text, Box, Container, Button, Group, Stack } from '@mantine/core'
@@ -18,7 +18,19 @@ const Photos = () => {
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null)
   const setPage = useStore((state) => state.setPage)
 
+  const photoRefs = useRef(new Map<string, HTMLDivElement>())
+
   usePhotoNavigation({ photos, selectedPhoto, setSelectedPhoto, columns })
+
+  useEffect(() => {
+    if (!selectedPhoto) return
+
+    photoRefs.current.get(selectedPhoto)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'nearest'
+    })
+  }, [selectedPhoto])
 
   useEffect(() => {
     if (dir) {
@@ -64,6 +76,13 @@ const Photos = () => {
                 <Stack key={colIdx} gap="md" style={{ flex: 1, minWidth: 0 }}>
                   {bucket.map((photo) => (
                     <Image
+                      cardRef={(node) => {
+                        if (node) {
+                          photoRefs.current.set(photo, node)
+                        } else {
+                          photoRefs.current.delete(photo)
+                        }
+                      }}
                       key={photo}
                       photo={photo}
                       onClick={() => setSelectedPhoto(photo)}

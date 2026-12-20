@@ -8,9 +8,11 @@ interface IProps {
   onClick: () => void
   /** Indicates whether the image is currently selected */
   isSelected: boolean
+  /** Ref callback for the card element */
+  cardRef: (node: HTMLDivElement | null) => void
 }
 
-const Image = ({ photo, onClick, isSelected }: IProps) => {
+const Image = ({ photo, onClick, isSelected, cardRef }: IProps) => {
   // State for the photo's date metadata:
   // - undefined = loading
   // - null = loaded with no date
@@ -47,6 +49,7 @@ const Image = ({ photo, onClick, isSelected }: IProps) => {
 
   return (
     <Card
+      ref={cardRef}
       shadow="xs"
       padding="xs"
       radius="md"
