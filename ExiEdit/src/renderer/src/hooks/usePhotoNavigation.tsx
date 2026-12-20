@@ -51,9 +51,9 @@ const usePhotoNavigation = ({ photos, selectedPhoto, setSelectedPhoto, columns }
           break
       }
 
-      if (nextIndex >= 0 && nextIndex < photos.length) {
-        setSelectedPhoto(photos[nextIndex])
-      }
+      if (nextIndex < 0 || nextIndex >= photos.length) return
+
+      setSelectedPhoto(photos[nextIndex])
     },
     [photos, selectedPhoto, columns, setSelectedPhoto]
   )
