@@ -1,6 +1,6 @@
 import { useMemo, useEffect, useState } from 'react'
 import useSelectedDirectory from '@renderer/hooks/useSelectedDirectory'
-import useAppHotkeys from '@renderer/hooks/useAppHotkeys'
+import usePhotoNavigation from '@renderer/hooks/usePhotoNavigation'
 import { Text, Box, Container, Button, Group, Stack } from '@mantine/core'
 import { useStore } from '../../store'
 import { Page } from '../../constants'
@@ -18,7 +18,7 @@ const Photos = () => {
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null)
   const setPage = useStore((state) => state.setPage)
 
-  useAppHotkeys({ photos, selectedPhoto, setSelectedPhoto, columns })
+  usePhotoNavigation({ photos, selectedPhoto, setSelectedPhoto, columns })
 
   useEffect(() => {
     if (dir) {
