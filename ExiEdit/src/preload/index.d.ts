@@ -23,7 +23,7 @@ declare global {
       readExif: (filePath: string) => Promise<Tags>
       /** Write EXIF date/time (and optional timezone offset) tags to a photo file */
       writeExif: (filePath: string, payload: WriteExifPayload) => Promise<WriteExifResult>
-      /** Permanently delete a photo file from disk */
+      /** Move a photo file to the OS trash / recycle bin */
       deleteFile: (filePath: string) => Promise<boolean>
     }
   }

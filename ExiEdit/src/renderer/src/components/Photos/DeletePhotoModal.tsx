@@ -19,7 +19,7 @@ interface IProps {
 }
 
 /**
- * Confirmation modal for permanently deleting the selected photo file from disk.
+ * Confirmation modal for moving the selected photo file to the system trash or recycle bin.
  */
 const DeletePhotoModal = ({ photo, opened, onClose, onDeleted }: IProps) => {
   const [isDeleting, setIsDeleting] = useState(false)
@@ -42,7 +42,7 @@ const DeletePhotoModal = ({ photo, opened, onClose, onDeleted }: IProps) => {
       onDeleted(photo)
       onClose()
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to delete file.'
+      const message = err instanceof Error ? err.message : 'Unable to move file to trash.'
       setError(message)
     } finally {
       setIsDeleting(false)
@@ -55,7 +55,7 @@ const DeletePhotoModal = ({ photo, opened, onClose, onDeleted }: IProps) => {
     <Modal
       opened={opened}
       onClose={isDeleting ? () => {} : onClose}
-      title="Delete Photo"
+      title="Move Photo to Trash"
       centered
       closeOnClickOutside={!isDeleting}
       closeOnEscape={!isDeleting}
@@ -83,21 +83,22 @@ const DeletePhotoModal = ({ photo, opened, onClose, onDeleted }: IProps) => {
         )}
 
         <Text size="sm">
-          Are you sure you want to permanently delete this photo? This action cannot be undone.
+          Are you sure you want to move this photo to the trash? You can restore it later from your
+          system&apos;s trash or recycle bin.
         </Text>
 
         {error && (
-          <Alert color="red" variant="light" title="Delete failed">
+          <Alert color="red" variant="light" title="Move to trash failed">
             {error}
           </Alert>
         )}
 
         <Group justify="flex-end" mt="xs">
           <Button variant="default" onClick={onClose} disabled={isDeleting} data-autofocus>
-            No
+            Cancel
           </Button>
           <Button color="red" onClick={handleConfirmDelete} loading={isDeleting}>
-            Yes
+            Move to Trash
           </Button>
         </Group>
       </Stack>

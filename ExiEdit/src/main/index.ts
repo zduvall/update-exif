@@ -1,5 +1,6 @@
 import { app, shell, BrowserWindow, ipcMain, dialog, protocol, net } from 'electron'
-import { join } from 'path'
+import { join, resolve } from 'path'
+import { access } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -188,17 +189,24 @@ app.whenReady().then(() => {
     }
   })
 
-  // Delete photo file handler
+  // Move photo file to the OS trash / recycle bin
   ipcMain.handle('delete-file', async (_, filePath: string) => {
-    const fs = await import('fs')
+    if (!filePath || typeof filePath !== 'string') {
+      throw new Error('Invalid file path')
+    }
+
+    const resolvedPath = resolve(filePath)
     try {
-      if (!fs.existsSync(filePath)) {
-        throw new Error(`File "${filePath}" does not exist`)
-      }
-      await fs.promises.unlink(filePath)
+      await access(resolvedPath)
+    } catch {
+      throw new Error(`File "${resolvedPath}" does not exist`)
+    }
+
+    try {
+      await shell.trashItem(resolvedPath)
       return true
     } catch (err) {
-      console.error(`Failed to delete file ${filePath}:`, err)
+      console.error(`Failed to move file to trash ${resolvedPath}:`, err)
       throw err
     }
   })

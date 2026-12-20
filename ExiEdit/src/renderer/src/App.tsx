@@ -29,4 +29,5 @@ export default App
 // [X] Need to add in the ability to edit the date exif data of the photos
 // [X] Need to add in the ability to save the edited exif data back to the photos
 // [X] Need to add in the ability to delete a photo
+// [X] Need to switch "delete" to send to recycle bin instead of permanently deleting
 // [ ] Need to actually test the deleting and updating of photos
