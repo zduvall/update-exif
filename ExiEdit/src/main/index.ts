@@ -116,5 +116,11 @@ app.on('window-all-closed', () => {
   }
 })
 
+app.on('will-quit', () => {
+  // Optional in exiftool-vendored v35+ (child processes auto-clean up on exit),
+  // but kept for graceful shutdown of the ExifTool process (especially for writes).
+  exiftool.end()
+})
+
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and require them here.
